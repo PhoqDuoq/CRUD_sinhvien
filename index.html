@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Sinh Viên - Nhóm 9</title>
+    <style>
+        body { font-family: sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; }
+        
+        /* Bảng thành viên nhóm */
+        .group-info { background: #f0f8ff; padding: 15px; margin-bottom: 20px; border: 1px solid #b6d4fe; border-radius: 5px; }
+        .group-info h2 { margin-top: 0; color: #0056b3; }
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+
+        /* Form nhập liệu ở trên cùng */
+        .input-form { background: #eee; padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 2px solid #ccc; }
+        .input-form input { padding: 8px; margin-right: 10px; width: 250px; }
+        .btn { padding: 8px 15px; cursor: pointer; color: white; border: none; border-radius: 4px; font-weight: bold; }
+        .btn-add { background: green; }
+        .btn-save { background: orange; display: none; } /* Mặc định ẩn nút Lưu sửa */
+        .btn-cancel { background: gray; display: none; } /* Mặc định ẩn nút Hủy */
+
+        /* Danh sách sinh viên */
+        .student-item { border-bottom: 1px solid #ddd; padding: 10px 0; display: flex; align-items: center; justify-content: space-between; }
+        .student-info { display: flex; align-items: center; }
+        .student-info img { width: 50px; height: 50px; border-radius: 50%; margin-right: 15px; object-fit: cover; border: 1px solid #ddd; }
+        
+        /* Nút Sửa/Xóa nhỏ */
+        .btn-edit { background: #ffc107; color: black; margin-right: 5px; }
+        .btn-del { background: #dc3545; }
+    </style>
+</head>
+<body>
+
+    <div class="group-info">
+        <h2>Thành viên Nhóm 9</h2>
+        <table>
+            <tr><th>STT</th><th>Họ Tên</th><th>MSSV</th><th>Lớp</th></tr>
+            <tr><td>1</td><td>Trần Khánh Duy</td><td>DH52200588</td><td>D22_TH06</td></tr>
+            <tr><td>2</td><td>Nguyễn Trung Phong</td><td>DH52201212</td><td>D22-TH05</td></tr>
+            <tr><td>3</td><td>Nguyễn Công Danh</td><td>DH52200451</td><td>D22_TH06</td></tr>
+            <tr><td>4</td><td>Nguyễn Khắc Nhu</td><td>DH52201162</td><td>D22-TH06</td></tr>
+            <tr><td>5</td><td>Huỳnh Phan Kiều Vĩ</td><td>DH52201747</td><td>D22_TH05</td></tr>
+            <tr><td>6</td><td>Dương Hoài Phong</td><td>DH52201205</td><td>D22_TH05</td></tr>
+        </table>
+    </div>
+
+    <div class="input-form">
+        <h3>Nhập thông tin sinh viên:</h3>
+        <input type="hidden" id="id-sv"> <input type="text" id="name" placeholder="Nhập tên sinh viên...">
+        <input type="text" id="address" placeholder="Nhập Lớp hoặc Địa chỉ...">
+        <input type="text" id="avatar" placeholder="Link ảnh (bỏ trống cũng được)">
+        
+        <br><br>
+        <button class="btn btn-add" id="btn-add" onclick="addStudent()">+ Thêm Mới</button>
+        <button class="btn btn-save" id="btn-save" onclick="updateStudent()">Lưu Sửa Đổi</button>
+        <button class="btn btn-cancel" id="btn-cancel" onclick="resetForm()">Hủy</button>
+    </div>
+
+    <h3>Danh sách hiện có:</h3>
+    <div id="list">Đang tải...</div>
+
+    <script>
+        const API = 'https://6982f3649c3efeb892a3d0f4.mockapi.io/sinhvien';
+        let allStudents = [];
+
+        // --- HÀM 1: LẤY DANH SÁCH ---
+        async function getList() {
+            const res = await fetch(API);
+            allStudents = await res.json();
+            
+            const listDiv = document.getElementById('list');
+            listDiv.innerHTML = ''; // Xóa cũ
+
+            // Duyệt qua từng sinh viên để vẽ ra màn hình
+            // Dùng reverse() để đưa người mới thêm lên đầu
+            [...allStudents].reverse().forEach(sv => {
+                listDiv.innerHTML += `
+                    <div class="student-item">
+                        <div class="student-info">
+                            <img src="${sv.avatar}" onerror="this.src='https://via.placeholder.com/50'">
+                            <div>
+                                <b>${sv.name}</b> <br>
+                                <small>${sv.address || 'Chưa có lớp'}</small>
+                            </div>
+                        </div>
+                        <div>
+                            <button class="btn btn-edit" onclick="prepareEdit('${sv.id}')">Sửa</button>
+                            <button class="btn btn-del" onclick="delStudent('${sv.id}')">Xóa</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // --- HÀM 2: THÊM MỚI ---
+        async function addStudent() {
+            const name = document.getElementById('name').value;
+            const address = document.getElementById('address').value;
+            const avatar = document.getElementById('avatar').value;
+
+            if(!name) { alert('Chưa nhập tên!'); return; }
+
+            await fetch(API, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, address, avatar })
+            });
+
+            alert('Đã thêm thành công!');
+            resetForm(); // Xóa trắng ô nhập
+            getList();   // Tải lại danh sách
+        }
+
+        // --- HÀM 3: XÓA ---
+        async function delStudent(id) {
+            if(confirm('Chắc chắn xóa chứ?')) {
+                await fetch(API + '/' + id, { method: 'DELETE' });
+                getList();
+            }
+        }
+
+        // --- HÀM 4: CHUẨN BỊ SỬA (Đưa dữ liệu lên ô nhập) ---
+        function prepareEdit(id) {
+            // Tìm sinh viên trong danh sách lưu tạm
+            const sv = allStudents.find(s => s.id == id);
+            
+            // Điền thông tin lên các ô input
+            document.getElementById('id-sv').value = sv.id;
+            document.getElementById('name').value = sv.name;
+            document.getElementById('address').value = sv.address;
+            document.getElementById('avatar').value = sv.avatar;
+
+            // Đổi nút "Thêm" thành nút "Lưu"
+            document.getElementById('btn-add').style.display = 'none';
+            document.getElementById('btn-save').style.display = 'inline-block';
+            document.getElementById('btn-cancel').style.display = 'inline-block';
+        }
+
+        // --- HÀM 5: LƯU SỬA ĐỔI (Gửi lệnh update) ---
+        async function updateStudent() {
+            const id = document.getElementById('id-sv').value;
+            const name = document.getElementById('name').value;
+            const address = document.getElementById('address').value;
+            const avatar = document.getElementById('avatar').value;
+
+            await fetch(API + '/' + id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, address, avatar })
+            });
+
+            alert('Đã sửa xong!');
+            resetForm();
+            getList();
+        }
+
+        // --- HÀM 6: HỦY SỬA (Reset form) ---
+        function resetForm() {
+            document.getElementById('name').value = '';
+            document.getElementById('address').value = '';
+            document.getElementById('avatar').value = '';
+            document.getElementById('id-sv').value = '';
+
+            // Hiện lại nút Thêm, ẩn nút Lưu
+            document.getElementById('btn-add').style.display = 'inline-block';
+            document.getElementById('btn-save').style.display = 'none';
+            document.getElementById('btn-cancel').style.display = 'none';
+        }
+
+        // Chạy ngay khi mở web
+        getList();
+    </script>
+</body>
+</html>
